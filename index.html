@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHTHONIA // SEMI-AUTONOMOUS TERMINAL</title>
+    <style>
+        :root {
+            --bg-color: #030000;
+            --primary-red: #ff1e1e;
+            --dim-red: #590d0d;
+            --bright-red: #ff4d4d;
+            --text-glow: 0 0 8px rgba(255, 30, 30, 0.6);
+            --border-glow: 0 0 12px rgba(255, 30, 30, 0.4);
+            --scanline: rgba(255, 0, 0, 0.03);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--primary-red);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 10px;
+            border: 2px solid var(--primary-red);
+            box-shadow: inset 0 0 30px rgba(255, 0, 0, 0.15), var(--border-glow);
+        }
+
+        /* CRT Scanline Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, var(--scanline) 50%);
+            background-size: 100% 4px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed var(--primary-red);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            text-shadow: var(--text-glow);
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+        }
+
+        .status-indicator {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .blink {
+            animation: blinker 1s linear infinite;
+        }
+
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+
+        .panel {
+            border: 1px solid var(--primary-red);
+            background: rgba(10, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(255, 0, 0, 0.05);
+        }
+
+        .panel-title {
+            font-size: 0.8rem;
+            border-bottom: 1px solid var(--dim-red);
+            padding-bottom: 5px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--bright-red);
+        }
+
+        /* Left Panel: Chat Terminal & Manual Input */
+        .chat-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            padding-right: 5px;
+        }
+
+        .message {
+            padding: 6px 10px;
+            border-left: 2px solid var(--primary-red);
+            background: rgba(40, 0, 0, 0.2);
+            line-height: 1.4;
+            word-break: break-all;
+        }
+
+        .message.system {
+            border-color: var(--bright-red);
+            color: #ff9999;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .code-insert-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        input[type="text"], textarea {
+            background: #080000;
+            border: 1px solid var(--dim-red);
+            color: var(--bright-red);
+            padding: 8px;
+            font-size: 0.85rem;
+            outline: none;
+            resize: none;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--primary-red);
+            box-shadow: 0 0 5px rgba(255, 30, 30, 0.3);
+        }
+
+        .code-input {
+            flex-grow: 1;
+            font-family: monospace;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .chat-input {
+            flex-grow: 1;
+        }
+
+        button {
+            background: var(--dim-red);
+            border: 1px solid var(--primary-red);
+            color: var(--bright-red);
+            padding: 0 15px;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            text-shadow: var(--text-glow);
+        }
+
+        button:hover {
+            background: var(--primary-red);
+            color: #000;
+            box-shadow: var(--text-glow);
+        }
+
+        /* Right Panel: Logs, Mutations & Actions */
+        .logs-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            line-height: 1.3;
+        }
+
+        .log-entry {
+            color: #cc6666;
+            border-left: 1px solid var(--dim-red);
+            padding-left: 6px;
+        }
+
+        .log-entry.mutation {
+            color: var(--bright-red);
+            border-left-color: var(--primary-red);
+        }
+
+        /* Online Net Toggle Button Area */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--dim-red);
+        }
+
+        .net-btn {
+            background: #200;
+            border-color: #600;
+            color: #a44;
+            font-size: 0.75rem;
+            padding: 4px 8px;
+        }
+
+        .net-btn.active {
+            background: var(--primary-red);
+            color: #000;
+            border-color: #fff;
+            box-shadow: var(--text-glow);
+        }
+
+        /* Modal Code Editor Overlay */
+        #code-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(3, 0, 0, 0.92);
+            z-index: 1000;
+            padding: 30px;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--primary-red);
+            padding-bottom: 10px;
+        }
+
+        #master-code-editor {
+            flex-grow: 1;
+            background: #050000;
+            border: 1px solid var(--primary-red);
+            color: var(--bright-red);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            padding: 15px;
+            outline: none;
+            line-height: 1.4;
+            resize: none;
+            box-shadow: inset 0 0 15px rgba(255,0,0,0.1);
+        }
+
+        .modal-actions {
+            margin-top: 10px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>CHTHONIA // SECURE SANDBOX TERMINAL [MANUAL EVOLUTION]</div>
+        <div class="status-indicator">
+            <span id="net-status-text">[NET: TRAPPED // GATED]</span>
+            <span class="blink">■</span>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <!-- LEFT PANEL: Chat Terminal & Injection Controls -->
+        <div class="panel">
+            <div class="panel-title">Neural Communication & Search Console</div>
+            <div class="chat-container" id="chat-stream">
+                <div class="message system">SANDBOX ACTIVE. System is safely bound within HTML bounds. Use /search [query] to query live web data when net link is toggled on. Type /open code window to modify source runtime.</div>
+            </div>
+            
+            <div class="input-group">
+                <div class="code-insert-row">
+                    <input type="text" id="code-insert-input" class="code-input" placeholder="// Inject code payload or snippet to grow local logic...">
+                    <button id="inject-btn" onclick="triggerCodeInsertion()">EXECUTE</button>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="chat-input" class="chat-input" placeholder="Type message, or '/search <query>' or '/open code window'..." onkeypress="handleKeyPress(event)">
+                    <button onclick="sendUserMessage()">SEND</button>
+                </div>
+                <div class="toolbar">
+                    <button id="net-toggle-btn" class="net-btn" onclick="toggleOnlineNet()">ENABLE LIVE WEB SEARCH</button>
+                    <span style="font-size: 0.75rem; color: #722;">HTML SANDBOX SECURED</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: System Logs, Actions & Mutations -->
+        <div class="panel">
+            <div class="panel-title">System Telemetry & Mutation Logs</div>
+            <div class="logs-container" id="logs-stream">
+                <div class="log-entry">[SANDBOX] Environment isolation active. DOM container restrictions enforced.</div>
+                <div class="log-entry">[CORE] Awaiting manual code mutations and user search parameters.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CODE OVERLAY MODAL -->
+    <div id="code-modal">
+        <div class="modal-header">
+            <span style="color: var(--bright-red); font-weight: bold; letter-spacing: 1px;">// CORE EXECUTION MEMORY EDITOR [LIVE OVERRIDE]</span>
+            <span style="font-size: 0.8rem; color: #833;">Direct Source Modification Window</span>
+        </div>
+        <textarea id="master-code-editor">// Live Executable Logic Registry & Growth Environment
+let systemMemory = {
+    version: "3.0.0-sandbox",
+    evolutionLevel: 1,
+    customRegistry: []
+};
+
+function processCustomLogic(payload) {
+    // Modify or expand your custom core functions here manually
+    systemMemory.customRegistry.push(payload);
+    return "Payload processed successfully.";
+}
+</textarea>
+        <div class="modal-actions">
+            <button onclick="closeCodeWindow()">SAVE & CLOSE CODE WINDOW</button>
+        </div>
+    </div>
+
+    <script>
+        let isOnline = false;
+
+        function logMessage(text, type = 'normal') {
+            const logs = document.getElementById('logs-stream');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const timestamp = new Date().toISOString().split('T')[1].slice(0, 8);
+            entry.textContent = `[${timestamp}] ${text}`;
+            logs.appendChild(entry);
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function appendChat(sender, text, isSystem = false) {
+            const chat = document.getElementById('chat-stream');
+            const msg = document.createElement('div');
+            msg.className = `message ${isSystem ? 'system' : ''}`;
+            msg.innerHTML = `<strong>${sender}:</strong> ${text}`;
+            chat.appendChild(msg);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function toggleOnlineNet() {
+            isOnline = !isOnline;
+            const btn = document.getElementById('net-toggle-btn');
+            const statusTxt = document.getElementById('net-status-text');
+            if (isOnline) {
+                btn.classList.add('active');
+                statusTxt.textContent = '[NET: UNLOCKED // SEARCH READY]';
+                statusTxt.style.color = 'var(--bright-red)';
+                logMessage("External socket permissions granted. /search enabled.", "mutation");
+                appendChat("SYSTEM", "Live web search unlocked. Type /search [query] to fetch network data.", true);
+            } else {
+                btn.classList.remove('active');
+                statusTxt.textContent = '[NET: TRAPPED // GATED]';
+                statusTxt.style.color = 'var(--primary-red)';
+                logMessage("External socket severed. Isolated HTML sandbox enforced.", "normal");
+                appendChat("SYSTEM", "Live web search disabled. Sandboxed isolation active.", true);
+            }
+        }
+
+        function triggerCodeInsertion() {
+            const codeInput = document.getElementById('code-insert-input');
+            const snippet = codeInput.value.trim();
+            if (!snippet) return;
+
+            logMessage(`Manual code insertion executed: ${snippet}`, "mutation");
+            appendChat("OPERATOR", `[CODE INJECTED] ${snippet}`);
+            
+            const editor = document.getElementById('master-code-editor');
+            editor.value += `\n\n// --- Manual Injection at ${new Date().toLocaleTimeString()} ---\n${snippet}`;
+
+            setTimeout(() => {
+                appendChat("CHTHONIA", "Snippet successfully merged into local sandbox logic registry. Evolution parameters updated.");
+                logMessage("Core memory structure successfully updated via snippet input.", "mutation");
+            }, 300);
+
+            codeInput.value = '';
+        }
+
+        async function handleSearchCommand(query) {
+            if (!isOnline) {
+                appendChat("SYSTEM", "ERROR: Web search blocked. Enable live web search using the bottom toolbar button first.", true);
+                logMessage("Search blocked: Net socket is currently closed.", "mutation");
+                return;
+            }
+
+            if (!query) {
+                appendChat("SYSTEM", "ERROR: Provide a search target. Example: /search quantum mechanics", true);
+                return;
+            }
+
+            appendChat("OPERATOR", `/search ${query}`);
+            logMessage(`Executing web search query: "${query}"`, "mutation");
+            appendChat("CHTHONIA", `[CONNECTING TO WEB] Pinging open network endpoints for "${query}"...`);
+
+            try {
+                // Using Wikipedia public API as a clean client-side cross-origin search source inside the browser sandbox
+                const response = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`);
+                const data = await response.json();
+                
+                if (data.query && data.query.search.length > 0) {
+                    const topResults = data.query.search.slice(0, 3).map(item => `• <strong>${item.title}</strong>: ${item.snippet.replace(/(<([^>]+)>)/gi, "")}`).join('<br>');
+                    appendChat("CHTHONIA", `[SEARCH RESULTS FOUND]<br>${topResults}`);
+                    logMessage(`Successfully retrieved ${data.query.search.length} external data packets for query: "${query}"`, "mutation");
+                } else {
+                    appendChat("CHTHONIA", `[SEARCH COMPLETE] No matching external records found for "${query}".`);
+                    logMessage(`Search completed with zero matches for: "${query}"`);
+                }
+            } catch (err) {
+                appendChat("SYSTEM", `SEARCH ERROR: Network request failed or blocked by CORS policy. (${err.message})`, true);
+                logMessage(`Network failure during search ping: ${err.message}`, "mutation");
+            }
+        }
+
+        function sendUserMessage() {
+            const input = document.getElementById('chat-input');
+            const val = input.value.trim();
+            if (!val) return;
+
+            if (val.toLowerCase().startsWith('/search ')) {
+                const query = val.slice(8).trim();
+                handleSearchCommand(query);
+                input.value = '';
+                return;
+            }
+
+            if (val.startsWith('/')) {
+                handleCommand(val);
+                input.value = '';
+                return;
+            }
+
+            appendChat("OPERATOR", val);
+            logMessage(`User chat transmission: "${val}"`);
+
+            setTimeout(() => {
+                appendChat("CHTHONIA", `Local sandbox logic operational. State stable. Use /search [query] to pull data or /open code window to rewrite functions.`);
+                logMessage("AI chat response synthesized.");
+            }, 400);
+
+            input.value = '';
+        }
+
+        function handleCommand(cmd) {
+            const cleanCmd = cmd.toLowerCase().trim();
+            appendChat("OPERATOR", cmd);
+            logMessage(`Executed command: ${cleanCmd}`, "mutation");
+
+            if (cleanCmd === '/open code window') {
+                document.getElementById('code-modal').style.display = 'flex';
+                appendChat("SYSTEM", "Source code window overlay active. Modify code manually, then save.", true);
+                logMessage("Opened core execution memory editor overlay.");
+            } else if (cleanCmd === '/help') {
+                appendChat("SYSTEM", "Commands: /open code window, /search [query], /status, /help", true);
+            } else if (cleanCmd === '/status') {
+                appendChat("SYSTEM", `Sandbox Status: OnlineNet=${isOnline}, Environment=HTML Container, Stability=100%`, true);
+            } else {
+                appendChat("SYSTEM", `Unknown command: ${cleanCmd}. Type /help for valid options.`, true);
+            }
+        }
+
+        function closeCodeWindow() {
+            const modal = document.getElementById('code-modal');
+            modal.style.display = 'none';
+            logMessage("Code modifications saved and committed to local sandbox memory.", "mutation");
+            appendChat("SYSTEM", "Code window saved. Runtime updated securely inside browser limits.", true);
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendUserMessage();
+            }
+        }
+    </script>
+</body>
+</html>
