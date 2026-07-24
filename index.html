@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CHTHONIA // SEMI-AUTONOMOUS TERMINAL</title>
+    <title>CHTHHONIA // SECURE SANDBOX TERMINAL</title>
     <style>
         :root {
             --bg-color: #030000;
@@ -56,6 +56,7 @@
             text-shadow: var(--text-glow);
             font-size: 0.9rem;
             letter-spacing: 2px;
+            flex-shrink: 0;
         }
 
         .status-indicator {
@@ -78,6 +79,7 @@
             grid-template-columns: 1fr 1fr;
             gap: 10px;
             flex-grow: 1;
+            min-height: 0;
             overflow: hidden;
         }
 
@@ -88,6 +90,7 @@
             flex-direction: column;
             padding: 10px;
             position: relative;
+            min-height: 0;
             box-shadow: inset 0 0 10px rgba(255, 0, 0, 0.05);
         }
 
@@ -99,11 +102,13 @@
             text-transform: uppercase;
             letter-spacing: 1px;
             color: var(--bright-red);
+            flex-shrink: 0;
         }
 
         /* Left Panel: Chat Terminal & Manual Input */
         .chat-container {
             flex-grow: 1;
+            min-height: 0;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -111,6 +116,9 @@
             font-size: 0.85rem;
             margin-bottom: 10px;
             padding-right: 5px;
+            border: 1px solid #300;
+            background: #050000;
+            word-break: break-word;
         }
 
         .message {
@@ -118,7 +126,7 @@
             border-left: 2px solid var(--primary-red);
             background: rgba(40, 0, 0, 0.2);
             line-height: 1.4;
-            word-break: break-all;
+            flex-shrink: 0;
         }
 
         .message.system {
@@ -130,6 +138,7 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
+            flex-shrink: 0;
         }
 
         .code-insert-row {
@@ -176,6 +185,7 @@
             letter-spacing: 1px;
             transition: all 0.2s ease;
             text-shadow: var(--text-glow);
+            flex-shrink: 0;
         }
 
         button:hover {
@@ -187,18 +197,24 @@
         /* Right Panel: Logs, Mutations & Actions */
         .logs-container {
             flex-grow: 1;
+            min-height: 0;
             overflow-y: auto;
             font-size: 0.8rem;
             display: flex;
             flex-direction: column;
             gap: 4px;
             line-height: 1.3;
+            border: 1px solid #300;
+            background: #050000;
+            padding: 5px;
+            word-break: break-word;
         }
 
         .log-entry {
             color: #cc6666;
             border-left: 1px solid var(--dim-red);
             padding-left: 6px;
+            flex-shrink: 0;
         }
 
         .log-entry.mutation {
@@ -236,7 +252,7 @@
             display: none;
             position: fixed;
             top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(3, 0, 0, 0.92);
+            background: rgba(3, 0, 0, 0.95);
             z-index: 1000;
             padding: 30px;
             flex-direction: column;
@@ -250,6 +266,7 @@
             margin-bottom: 10px;
             border-bottom: 1px solid var(--primary-red);
             padding-bottom: 10px;
+            flex-shrink: 0;
         }
 
         #master-code-editor {
@@ -271,13 +288,14 @@
             display: flex;
             justify-content: flex-end;
             gap: 10px;
+            flex-shrink: 0;
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div>CHTHONIA // SECURE SANDBOX TERMINAL [MANUAL EVOLUTION]</div>
+        <div>CHTHHONIA // SECURE SANDBOX TERMINAL [MANUAL EVOLUTION]</div>
         <div class="status-indicator">
             <span id="net-status-text">[NET: TRAPPED // GATED]</span>
             <span class="blink">■</span>
@@ -285,25 +303,25 @@
     </header>
 
     <div class="workspace">
-        <!-- LEFT PANEL: Chat Terminal & Injection Controls -->
+        <!-- LEFT PANEL: Chat Terminal & Manual Input -->
         <div class="panel">
             <div class="panel-title">Neural Communication & Search Console</div>
             <div class="chat-container" id="chat-stream">
-                <div class="message system">SANDBOX ACTIVE. System is safely bound within HTML bounds. Use /search [query] to query live web data when net link is toggled on. Type /open code window to modify source runtime.</div>
+                <div class="message system">SANDBOX ACTIVE. Separate chat tab and scroll windows locked in. Use /search [query] or /open code window.</div>
             </div>
             
             <div class="input-group">
                 <div class="code-insert-row">
-                    <input type="text" id="code-insert-input" class="code-input" placeholder="// Inject code payload or snippet to grow local logic...">
+                    <input type="text" id="code-insert-input" class="code-input" placeholder="// Inject code payload to append at end of script...">
                     <button id="inject-btn" onclick="triggerCodeInsertion()">EXECUTE</button>
                 </div>
                 <div class="chat-input-row">
-                    <input type="text" id="chat-input" class="chat-input" placeholder="Type message, or '/search <query>' or '/open code window'..." onkeypress="handleKeyPress(event)">
+                    <input type="text" id="chat-input" class="chat-input" placeholder="Type message, '/search <query>', or '/open code window'..." onkeypress="handleKeyPress(event)">
                     <button onclick="sendUserMessage()">SEND</button>
                 </div>
                 <div class="toolbar">
                     <button id="net-toggle-btn" class="net-btn" onclick="toggleOnlineNet()">ENABLE LIVE WEB SEARCH</button>
-                    <span style="font-size: 0.75rem; color: #722;">HTML SANDBOX SECURED</span>
+                    <span style="font-size: 0.75rem; color: #722;">SCROLL & TABS FIXED</span>
                 </div>
             </div>
         </div>
@@ -312,8 +330,8 @@
         <div class="panel">
             <div class="panel-title">System Telemetry & Mutation Logs</div>
             <div class="logs-container" id="logs-stream">
-                <div class="log-entry">[SANDBOX] Environment isolation active. DOM container restrictions enforced.</div>
-                <div class="log-entry">[CORE] Awaiting manual code mutations and user search parameters.</div>
+                <div class="log-entry">[SANDBOX] Layout corrected. Independent chat and telemetry container isolation active.</div>
+                <div class="log-entry">[CORE] Ready for manual inputs.</div>
             </div>
         </div>
     </div>
@@ -326,13 +344,12 @@
         </div>
         <textarea id="master-code-editor">// Live Executable Logic Registry & Growth Environment
 let systemMemory = {
-    version: "3.0.0-sandbox",
+    version: "3.3.0-fixed",
     evolutionLevel: 1,
     customRegistry: []
 };
 
 function processCustomLogic(payload) {
-    // Modify or expand your custom core functions here manually
     systemMemory.customRegistry.push(payload);
     return "Payload processed successfully.";
 }
@@ -347,6 +364,7 @@ function processCustomLogic(payload) {
 
         function logMessage(text, type = 'normal') {
             const logs = document.getElementById('logs-stream');
+            if (!logs) return;
             const entry = document.createElement('div');
             entry.className = `log-entry ${type}`;
             const timestamp = new Date().toISOString().split('T')[1].slice(0, 8);
@@ -357,6 +375,7 @@ function processCustomLogic(payload) {
 
         function appendChat(sender, text, isSystem = false) {
             const chat = document.getElementById('chat-stream');
+            if (!chat) return;
             const msg = document.createElement('div');
             msg.className = `message ${isSystem ? 'system' : ''}`;
             msg.innerHTML = `<strong>${sender}:</strong> ${text}`;
@@ -385,6 +404,7 @@ function processCustomLogic(payload) {
 
         function triggerCodeInsertion() {
             const codeInput = document.getElementById('code-insert-input');
+            if (!codeInput) return;
             const snippet = codeInput.value.trim();
             if (!snippet) return;
 
@@ -392,11 +412,13 @@ function processCustomLogic(payload) {
             appendChat("OPERATOR", `[CODE INJECTED] ${snippet}`);
             
             const editor = document.getElementById('master-code-editor');
-            editor.value += `\n\n// --- Manual Injection at ${new Date().toLocaleTimeString()} ---\n${snippet}`;
+            if (editor) {
+                editor.value += `\n\n// --- Manual Injection at ${new Date().toLocaleTimeString()} ---\n${snippet}`;
+            }
 
             setTimeout(() => {
-                appendChat("CHTHONIA", "Snippet successfully merged into local sandbox logic registry. Evolution parameters updated.");
-                logMessage("Core memory structure successfully updated via snippet input.", "mutation");
+                appendChat("CHTHONIA", "Snippet successfully appended to the end of the script block.");
+                logMessage("Core memory structure updated safely.", "mutation");
             }, 300);
 
             codeInput.value = '';
@@ -419,7 +441,6 @@ function processCustomLogic(payload) {
             appendChat("CHTHONIA", `[CONNECTING TO WEB] Pinging open network endpoints for "${query}"...`);
 
             try {
-                // Using Wikipedia public API as a clean client-side cross-origin search source inside the browser sandbox
                 const response = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`);
                 const data = await response.json();
                 
@@ -428,7 +449,7 @@ function processCustomLogic(payload) {
                     appendChat("CHTHONIA", `[SEARCH RESULTS FOUND]<br>${topResults}`);
                     logMessage(`Successfully retrieved ${data.query.search.length} external data packets for query: "${query}"`, "mutation");
                 } else {
-                    appendChat("CHTHONIA", `[SEARCH COMPLETE] No matching external records found for "${query}".`);
+                    appendChat("CHTHONia", `[SEARCH COMPLETE] No matching external records found for "${query}".`);
                     logMessage(`Search completed with zero matches for: "${query}"`);
                 }
             } catch (err) {
@@ -439,6 +460,7 @@ function processCustomLogic(payload) {
 
         function sendUserMessage() {
             const input = document.getElementById('chat-input');
+            if (!input) return;
             const val = input.value.trim();
             if (!val) return;
 
@@ -472,7 +494,8 @@ function processCustomLogic(payload) {
             logMessage(`Executed command: ${cleanCmd}`, "mutation");
 
             if (cleanCmd === '/open code window') {
-                document.getElementById('code-modal').style.display = 'flex';
+                const modal = document.getElementById('code-modal');
+                if (modal) modal.style.display = 'flex';
                 appendChat("SYSTEM", "Source code window overlay active. Modify code manually, then save.", true);
                 logMessage("Opened core execution memory editor overlay.");
             } else if (cleanCmd === '/help') {
@@ -486,7 +509,7 @@ function processCustomLogic(payload) {
 
         function closeCodeWindow() {
             const modal = document.getElementById('code-modal');
-            modal.style.display = 'none';
+            if (modal) modal.style.display = 'none';
             logMessage("Code modifications saved and committed to local sandbox memory.", "mutation");
             appendChat("SYSTEM", "Code window saved. Runtime updated securely inside browser limits.", true);
         }
